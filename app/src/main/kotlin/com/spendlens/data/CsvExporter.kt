@@ -3,6 +3,7 @@ package com.spendlens.data
 import android.content.Context
 import android.net.Uri
 import com.spendlens.core.database.Transactions
+import com.spendlens.core.model.FusedTxn
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -77,7 +78,8 @@ class CsvExporter(
                         split?.let { major(it.myShareMinor) }.orEmpty(),
                         split?.let { major(it.totalMinor) }.orEmpty(),
                         row.note.orEmpty(),
-                        sources.joinToString(" | ") { it.body }
+                        sources.joinToString(" | ") { it.body },
+                        status(row)
                     )
                     out.write(cells.joinToString(",") { escape(it) })
                     out.newLine()
@@ -92,7 +94,7 @@ class CsvExporter(
         val HEADER = listOf(
             "Date", "Time", "Description", "Amount", "Currency", "Direction",
             "Channel", "VPA", "Reference", "Tags",
-            "Your share", "Total paid", "Note", "Source message"
+            "Your share", "Total paid", "Note", "Source message", "Status"
         )
 
         val DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ROOT)
@@ -107,6 +109,18 @@ class CsvExporter(
 
         fun signedAmount(row: Transactions): String =
             (if (row.direction == "DEBIT") "-" else "") + major(row.amount_minor)
+
+        /**
+         * The export holds every row, including ones the app leaves out of its
+         * totals. This column is how a reader of the file tells them apart. The
+         * desktop reader matches these exact words, so they are part of the file
+         * format and must not be translated. Failed wins: no money moved.
+         */
+        fun status(row: Transactions): String = when {
+            row.flags and FusedTxn.FLAG_FAILED.toLong() != 0L -> "Failed"
+            row.flags and FusedTxn.FLAG_DUPLICATE.toLong() != 0L -> "Duplicate"
+            else -> ""
+        }
 
         /**
          * RFC-4180: quote anything containing a comma, quote or newline, and
