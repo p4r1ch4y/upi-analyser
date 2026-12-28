@@ -1,8 +1,10 @@
 package com.spendlens.core.parser
 
+import com.spendlens.core.model.Direction
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
@@ -36,6 +38,25 @@ class CsvRoundTripTest {
         assertEquals(17, at.hour)
         assertEquals(52, at.minute)
         assertEquals(741_300L, txn.amountMinor)
+    }
+
+    /** The full export header, trailing Status column included. */
+    @Test
+    fun `the full export header with a Status value still parses`() {
+        val outcome = CsvStatementParser.parse(
+            lines = listOf(
+                "Date,Time,Description,Amount,Currency,Direction,Channel,VPA,Reference,Tags," +
+                    "Your share,Total paid,Note,Source message,Status",
+                "2026-08-06,17:52,Chai Point,-20.00,INR,DEBIT,UPI,chai@ybl,431713243698,,,,,,Failed"
+            ),
+            zone = zone
+        )
+        val txn = outcome.transactions.single()
+        val at = timeOf(txn.occurredAt!!)
+        assertEquals(LocalDateTime.of(2026, 8, 6, 17, 52), at)
+        assertEquals(2_000L, txn.amountMinor)
+        assertEquals(Direction.DEBIT, txn.direction)
+        assertEquals("Chai Point", txn.counterpartyNameRaw)
     }
 
     /** An export without a time column still parses, at the start of the day. */

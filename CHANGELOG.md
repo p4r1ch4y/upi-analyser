@@ -11,6 +11,13 @@ characters — this file is the long form.
 
 ## [Unreleased]
 
+### Added
+
+- **The CSV export has a Status column.** It is the last column and reads
+  "Failed" for a payment that did not go through, "Duplicate" for one flagged as
+  counted twice, and is blank otherwise. The app leaves both out of its totals,
+  so anyone adding up the file should leave them out too.
+
 ## [0.1.6-alpha] - 2026-10-19
 
 ### Fixed
